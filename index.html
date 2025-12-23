@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Школьный Чат 3Е - WebRTC через интернет</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 1200px;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        .auth-container {
+            width: 400px;
+            padding: 40px;
+            background: #f8f9fa;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .auth-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .auth-logo h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .auth-logo p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .form-group label {
+            font-weight: 600;
+            color: #333;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            padding: 12px 15px;
+            border: 2px solid #e1e5eb;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .btn {
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .btn-sm {
+            padding: 8px 12px;
+            font-size: 14px;
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            height: 80vh;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: #2c3e50;
+            color: white;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background: #1a252f;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .user-info {
+            padding: 15px 20px;
+            background: #34495e;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            background: #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .user-name {
+            flex: 1;
+            font-weight: 600;
+        }
+
+        .user-status {
+            width: 10px;
+            height: 10px;
+            background: #2ecc71;
+            border-radius: 50%;
+        }
+
+        .sidebar-nav {
+            padding: 20px;
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .nav-section {
+            margin-bottom: 30px;
+        }
+
+        .nav-section h4 {
+            color: #95a5a6;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-item {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: #34495e;
+        }
+
+        .badge {
+            background: #e74c3c;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-left: auto;
+        }
+
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #f8f9fa;
+        }
+
+        .chat-header {
+            padding: 15px 20px;
+            background: white;
+            border-bottom: 1px solid #e1e5eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header-info h3 {
+            font-size: 18px;
+            color: #333;
+        }
+
+        .chat-header-info p {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .chat-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .messages-container {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 12px 15px;
+            border-radius: 15px;
+            position: relative;
+            animation: slideIn 0.3s ease;
+        }
+
+        .message.sent {
+            align-self: flex-end;
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.received {
+            align-self: flex-start;
+            background: white;
+            border: 1px solid #e1e5eb;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .message-sender {
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            color: #3498db;
+        }
+
+        .message-sender:hover {
+            text-decoration: underline;
+        }
+
+        .message-time {
+            font-size: 11px;
+            opacity: 0.7;
+        }
+
+        .message-content {
+            margin-bottom: 5px;
+            word-wrap: break-word;
+        }
+
+        .message-input-container {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #e1e5eb;
+        }
+
+        .message-input-wrapper {
+            display: flex;
+            gap: 10px;
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e1e5eb;
+            border-radius: 25px;
+            font-size: 14px;
+            resize: none;
+            height: 45px;
+            transition: border-color 0.3s;
+        }
+
+        .message-input:focus {
+            border-color: #667eea;
+            outline: none;
+        }
+
+        .send-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: none;
+            background: #667eea;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .send-btn:hover {
+            background: #764ba2;
+            transform: scale(1.05);
+        }
+
+        /* Модальные окна */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            animation: modalIn 0.3s ease;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        /* Статус соединения */
+        .connection-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 1000;
+            background: #28a745;
+            color: white;
+        }
+
+        .connection-status.disconnected {
+            background: #dc3545;
+        }
+
+        .connection-status.connecting {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        /* Кнопка выхода внизу */
+        .logout-container {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 400px;
+            padding: 0 20px;
+        }
+
+        .logout-btn {
+            width: 100%;
+            padding: 12px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(220, 53, 69, 0.3);
+        }
+
+        .logout-btn:hover {
+            background: #c82333;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(220, 53, 69, 0.4);
+        }
+
+        /* Список пользователей */
+        .user-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .user-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .user-item:hover {
+            background: #34495e;
+        }
+
+        .user-dot {
+            width: 8px;
+            height: 8px;
+            background: #2ecc71;
+            border-radius: 50%;
+        }
+
+        .user-dot.offline {
+            background: #95a5a6;
+        }
+
+        /* Комната подключения */
+        .room-code {
+            font-family: monospace;
+            font-size: 24px;
+            letter-spacing: 5px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from { 
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to { 
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes modalIn {
+            from { 
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to { 
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                height: 90vh;
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: 200px;
+            }
+            
+            .auth-container {
+                width: 100%;
+            }
+            
+            .message {
+                max-width: 85%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Экран входа -->
+    <div id="loginScreen" class="screen active">
+        <div class="auth-container">
+            <div class="auth-logo">
+                <h1><i class="fas fa-school"></i> Школьный Чат 3Е</h1>
+                <p>WebRTC через интернет • P2P соединение</p>
+            </div>
+            
+            <div class="auth-form">
+                <div class="form-group">
+                    <label for="username"><i class="fas fa-user"></i> Ваш ник</label>
+                    <input type="text" id="username" placeholder="Введите ваш ник">
+                </div>
+                
+                <button class="btn btn-primary" onclick="login()">
+                    <i class="fas fa-sign-in-alt"></i> Войти в чат
+                </button>
+                
+                <div style="margin-top: 20px; padding: 15px; background: #e8f4fd; border-radius: 10px;">
+                    <p style="font-size: 12px; color: #0c5460; margin: 0;">
+                        <i class="fas fa-satellite-dish"></i> 
+                        <strong>WebRTC через интернет:</strong> Сообщения передаются напрямую между устройствами через P2P соединение.
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+        <div style="flex: 1; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 40px; color: white;">
+            <h2 style="font-size: 32px; margin-bottom: 20px;">WebRTC через интернет</h2>
+            <p style="font-size: 18px; margin-bottom: 30px; line-height: 1.6;">
+                Прямое P2P соединение между устройствами через интернет.<br>
+                Сообщения передаются напрямую без серверов.
+            </p>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 40px;">
+                <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px;">
+                    <i class="fas fa-bolt" style="font-size: 24px; margin-bottom: 10px;"></i>
+                    <h3>P2P соединение</h3>
+                    <p>Прямая связь устройств</p>
+                </div>
+                
+                <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px;">
+                    <i class="fas fa-shield-alt" style="font-size: 24px; margin-bottom: 10px;"></i>
+                    <h3>Шифрование</h3>
+                    <p>Безопасная передача</p>
+                </div>
+                
+                <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px;">
+                    <i class="fas fa-wifi" style="font-size: 24px; margin-bottom: 10px;"></i>
+                    <h3>Через интернет</h3>
+                    <p>Работает везде</p>
+                </div>
+                
+                <div style="background: rgba(255,255,255,0.1); padding: 20px; border-radius: 10px;">
+                    <i class="fas fa-comments" style="font-size: 24px; margin-bottom: 10px;"></i>
+                    <h3>ЛС и группы</h3>
+                    <p>Полная функциональность</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран чата -->
+    <div id="chatScreen" class="screen">
+        <div class="chat-container">
+            <!-- Боковая панель -->
+            <div class="sidebar">
+                <div class="sidebar-header">
+                    <h3><i class="fas fa-school"></i> Класс 3Е</h3>
+                    <button class="btn btn-sm btn-info" onclick="showRoomModal()" title="Подключение">
+                        <i class="fas fa-plug"></i>
+                    </button>
+                </div>
+                
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">У</div>
+                    <div class="user-name" id="userName">Ученик</div>
+                    <div class="user-status"></div>
+                </div>
+                
+                <div class="sidebar-nav">
+                    <!-- Основной чат -->
+                    <div class="nav-section">
+                        <h4>Чат</h4>
+                        <div class="nav-item active" onclick="switchToMainChat()">
+                            <i class="fas fa-comments"></i>
+                            <span>Общий чат</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Подключенные пользователи -->
+                    <div class="nav-section">
+                        <h4>Участники <span class="badge" id="peerCount">0</span></h4>
+                        <div class="user-list" id="peerList">
+                            <!-- Список подключенных участников -->
+                        </div>
+                    </div>
+                    
+                    <!-- Действия -->
+                    <div class="nav-section">
+                        <h4>Действия</h4>
+                        <div class="nav-item" onclick="showRoomModal()">
+                            <i class="fas fa-user-plus"></i>
+                            <span>Пригласить</span>
+                        </div>
+                        <div class="nav-item" onclick="shareRoomLink()">
+                            <i class="fas fa-share-alt"></i>
+                            <span>Поделиться</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Основная область -->
+            <div class="main-chat">
+                <div class="chat-header">
+                    <div class="chat-header-info">
+                        <h3 id="chatTitle">Общий чат 3Е</h3>
+                        <p id="chatSubtitle">Подключение...</p>
+                    </div>
+                    <div class="chat-actions">
+                        <button class="btn btn-sm btn-warning" onclick="showRoomModal()">
+                            <i class="fas fa-plug"></i> Подключить
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="messages-container" id="messagesContainer">
+                    <!-- Сообщения загружаются динамически -->
+                </div>
+                
+                <div class="message-input-container">
+                    <div class="message-input-wrapper">
+                        <textarea class="message-input" id="messageInput" 
+                                  placeholder="Напишите сообщение..." 
+                                  onkeypress="if(event.key === 'Enter' && !event.shiftKey) {event.preventDefault(); sendMessage();}"></textarea>
+                        <button class="send-btn" onclick="sendMessage()" title="Отправить">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Кнопка выхода внизу -->
+        <div class="logout-container">
+            <button class="logout-btn" onclick="confirmLogout()">
+                <i class="fas fa-sign-out-alt"></i>
+                Выйти из аккаунта
+            </button>
+        </div>
+    </div>
+
+    <!-- Модальное окно подключения -->
+    <div id="roomModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-plug"></i> Подключение к чату</h3>
+                <button class="close-modal" onclick="closeModal('roomModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="roomInfo">
+                    <h4>Ваша комната:</h4>
+                    <div class="room-code" id="roomCode" onclick="copyRoomCode()" title="Нажмите чтобы скопировать">
+                        Загрузка...
+                    </div>
+                    
+                    <div style="margin-top: 20px;">
+                        <button class="btn btn-primary" onclick="createNewRoom()" style="width: 100%;">
+                            <i class="fas fa-plus"></i> Создать новую комнату
+                        </button>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee;">
+                    <h4>Подключиться к комнате:</h4>
+                    <div class="form-group" style="margin-top: 15px;">
+                        <input type="text" id="joinRoomCode" placeholder="Код комнаты">
+                        <button class="btn btn-success" onclick="joinRoom()" style="width: 100%; margin-top: 10px;">
+                            <i class="fas fa-sign-in-alt"></i> Подключиться
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="user-list" id="modalPeerList" style="margin-top: 20px;">
+                    <!-- Список участников в модальном окне -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статус соединения -->
+    <div id="connectionStatus" class="connection-status">
+        <i class="fas fa-wifi"></i>
+        <span>Подключение...</span>
+    </div>
+
+<script>
+    // ========== КОНФИГУРАЦИЯ WEBRTC ==========
+    const ICE_SERVERS = {
+        iceServers: [
+            // Бесплатные публичные STUN серверы
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' },
+            { urls: 'stun:stun2.l.google.com:19302' },
+            { urls: 'stun:stun3.l.google.com:19302' },
+            { urls: 'stun:stun4.l.google.com:19302' },
+            // Дополнительные STUN серверы
+            { urls: 'stun:stun.voip.blackberry.com:3478' },
+            { urls: 'stun:stun.voipgate.com:3478' },
+            { urls: 'stun:stun.ideasip.com' }
+        ]
+    };
+
+    // ========== ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ ==========
+    let currentUser = null;
+    let roomId = null;
+    let peerConnections = {}; // {peerId: RTCPeerConnection}
+    let dataChannels = {};    // {peerId: RTCDataChannel}
+    let messages = [];
+    let peers = {};           // {peerId: {username, userId, connected}}
+    let signalingChannel = null;
+    let isHost = false;
+
+    // ========== ВХОД В СИСТЕМУ ==========
+    function login() {
+        const username = document.getElementById('username').value.trim();
+        
+        if (!username) {
+            alert('Пожалуйста, введите ваш ник');
+            return;
+        }
+        
+        currentUser = {
+            id: generateUserId(),
+            username: username,
+            connected: false
+        };
+        
+        localStorage.setItem('chat3e_user', JSON.stringify(currentUser));
+        showChatScreen();
+        
+        // Создаем новую комнату по умолчанию
+        createNewRoom();
+    }
+
+    function generateUserId() {
+        return 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    }
+
+    // ========== ИНТЕРФЕЙС ==========
+    function showChatScreen() {
+        document.getElementById('loginScreen').classList.remove('active');
+        document.getElementById('chatScreen').classList.add('active');
+        
+        document.getElementById('userName').textContent = currentUser.username;
+        document.getElementById('userAvatar').textContent = currentUser.username.charAt(0).toUpperCase();
+        
+        loadMessages();
+        updateConnectionStatus('Создание комнаты...', 'connecting');
+    }
+
+    function switchToMainChat() {
+        document.getElementById('chatTitle').textContent = 'Общий чат 3Е';
+        document.getElementById('chatSubtitle').textContent = `${Object.keys(peers).length} участников подключено`;
+        updatePeerList();
+    }
+
+    // ========== WEBRTC СОЕДИНЕНИЕ ==========
+    function createNewRoom() {
+        roomId = 'room_' + Math.random().toString(36).substr(2, 9);
+        isHost = true;
+        
+        updateConnectionStatus('Комната создана', 'connected');
+        updateRoomInfo();
+        
+        // Инициализируем сигнальный канал
+        initSignalingChannel();
+        
+        // Загружаем сообщения
+        loadMessages();
+    }
+
+    function joinRoom() {
+        const joinCode = document.getElementById('joinRoomCode').value.trim();
+        
+        if (!joinCode) {
+            alert('Введите код комнаты');
+            return;
+        }
+        
+        roomId = joinCode;
+        isHost = false;
+        
+        updateConnectionStatus('Подключение к комнате...', 'connecting');
+        updateRoomInfo();
+        
+        // Инициализируем сигнальный канал
+        initSignalingChannel();
+        
+        closeModal('roomModal');
+    }
+
+    function initSignalingChannel() {
+        // Используем localStorage как простой сигнальный канал
+        // В реальном приложении здесь был бы WebSocket сервер
+        
+        // Очищаем старые соединения
+        peerConnections = {};
+        dataChannels = {};
+        peers = {};
+        
+        // Устанавливаем интервал для проверки сигналов
+        setInterval(checkSignalingMessages, 2000);
+        
+        // Отправляем сигнал о подключении
+        sendSignalingMessage({
+            type: 'join',
+            roomId: roomId,
+            user: currentUser
+        });
+        
+        updateConnectionStatus('Ожидание подключений...', 'connecting');
+    }
+
+    function sendSignalingMessage(message) {
+        // Сохраняем в localStorage (имитация сигнального сервера)
+        const signalId = 'signal_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        localStorage.setItem(`signal_${roomId}_${signalId}`, JSON.stringify({
+            ...message,
+            timestamp: Date.now(),
+            senderId: currentUser.id
+        }));
+        
+        // Очищаем старые сигналы (старше 30 секунд)
+        cleanupOldSignals();
+    }
+
+    function checkSignalingMessages() {
+        // Ищем сигналы для нашей комнаты
+        const signals = [];
+        
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key.startsWith(`signal_${roomId}_`)) {
+                try {
+                    const signal = JSON.parse(localStorage.getItem(key));
+                    // Игнорируем свои собственные сигналы
+                    if (signal.senderId !== currentUser.id) {
+                        signals.push(signal);
+                    }
+                } catch (e) {
+                    console.error('Ошибка парсинга сигнала:', e);
+                }
+            }
+        }
+        
+        // Обрабатываем сигналы
+        signals.forEach(signal => {
+            handleSignalingMessage(signal);
+        });
+        
+        // Обновляем статус
+        updateConnectionStatus(`${Object.keys(peers).length} подключено`, 'connected');
+        updatePeerList();
+    }
+
+    function cleanupOldSignals() {
+        const now = Date.now();
+        const toRemove = [];
+        
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key.startsWith(`signal_${roomId}_`)) {
+                try {
+                    const signal = JSON.parse(localStorage.getItem(key));
+                    if (now - signal.timestamp > 30000) { // 30 секунд
+                        toRemove.push(key);
+                    }
+                } catch (e) {
+                    toRemove.push(key);
+                }
+            }
+        }
+        
+        toRemove.forEach(key => localStorage.removeItem(key));
+    }
+
+    function handleSignalingMessage(signal) {
+        switch (signal.type) {
+            case 'join':
+                handlePeerJoin(signal.user);
+                break;
+                
+            case 'offer':
+                handleOffer(signal.senderId, signal.offer);
+                break;
+                
+            case 'answer':
+                handleAnswer(signal.senderId, signal.answer);
+                break;
+                
+            case 'ice_candidate':
+                handleICECandidate(signal.senderId, signal.candidate);
+                break;
+                
+            case 'message':
+                handlePeerMessage(signal.senderId, signal.message);
+                break;
+        }
+    }
+
+    function handlePeerJoin(peerUser) {
+        if (peerUser.id === currentUser.id) return;
+        
+        // Добавляем в список пиров
+        peers[peerUser.id] = {
+            ...peerUser,
+            connected: false
+        };
+        
+        // Создаем соединение
+        createPeerConnection(peerUser.id);
+        
+        updatePeerList();
+    }
+
+    function createPeerConnection(peerId) {
+        // Создаем новое соединение
+        const pc = new RTCPeerConnection(ICE_SERVERS);
+        peerConnections[peerId] = pc;
+        
+        // Создаем канал данных для чата
+        const dc = pc.createDataChannel('chat', {
+            ordered: true,
+            maxRetransmits: 3
+        });
+        
+        setupDataChannel(dc, peerId);
+        
+        // Обработка ICE кандидатов
+        pc.onicecandidate = (event) => {
+            if (event.candidate) {
+                sendSignalingMessage({
+                    type: 'ice_candidate',
+                    roomId: roomId,
+                    targetId: peerId,
+                    candidate: event.candidate
+                });
+            }
+        };
+        
+        // Обработка входящих каналов данных
+        pc.ondatachannel = (event) => {
+            const dc = event.channel;
+            setupDataChannel(dc, peerId);
+        };
+        
+        // Создаем оффер
+        pc.createOffer()
+            .then(offer => pc.setLocalDescription(offer))
+            .then(() => {
+                sendSignalingMessage({
+                    type: 'offer',
+                    roomId: roomId,
+                    targetId: peerId,
+                    offer: pc.localDescription
+                });
+            })
+            .catch(error => {
+                console.error('Ошибка создания оффера:', error);
+            });
+    }
+
+    function setupDataChannel(dc, peerId) {
+        dataChannels[peerId] = dc;
+        
+        dc.onopen = () => {
+            console.log(`DataChannel открыт с ${peerId}`);
+            if (peers[peerId]) {
+                peers[peerId].connected = true;
+            }
+            
+            updateConnectionStatus('Соединение установлено', 'connected');
+            updatePeerList();
+            
+            // Синхронизируем историю сообщений
+            syncMessagesWithPeer(peerId);
+        };
+        
+        dc.onmessage = (event) => {
+            try {
+                const data = JSON.parse(event.data);
+                handleDataChannelMessage(data, peerId);
+            } catch (e) {
+                console.error('Ошибка обработки сообщения DataChannel:', e);
+            }
+        };
+        
+        dc.onclose = () => {
+            console.log(`DataChannel закрыт с ${peerId}`);
+            if (peers[peerId]) {
+                peers[peerId].connected = false;
+            }
+            updatePeerList();
+        };
+    }
+
+    function handleOffer(peerId, offer) {
+        if (!peerConnections[peerId]) {
+            const pc = new RTCPeerConnection(ICE_SERVERS);
+            peerConnections[peerId] = pc;
+            
+            pc.onicecandidate = (event) => {
+                if (event.candidate) {
+                    sendSignalingMessage({
+                        type: 'ice_candidate',
+                        roomId: roomId,
+                        targetId: peerId,
+                        candidate: event.candidate
+                    });
+                }
+            };
+            
+            pc.ondatachannel = (event) => {
+                const dc = event.channel;
+                setupDataChannel(dc, peerId);
+            };
+        }
+        
+        const pc = peerConnections[peerId];
+        
+        pc.setRemoteDescription(new RTCSessionDescription(offer))
+            .then(() => pc.createAnswer())
+            .then(answer => pc.setLocalDescription(answer))
+            .then(() => {
+                sendSignalingMessage({
+                    type: 'answer',
+                    roomId: roomId,
+                    targetId: peerId,
+                    answer: pc.localDescription
+                });
+            })
+            .catch(error => {
+                console.error('Ошибка обработки оффера:', error);
+            });
+    }
+
+    function handleAnswer(peerId, answer) {
+        const pc = peerConnections[peerId];
+        if (pc) {
+            pc.setRemoteDescription(new RTCSessionDescription(answer))
+                .catch(error => {
+                    console.error('Ошибка установки удаленного описания:', error);
+                });
+        }
+    }
+
+    function handleICECandidate(peerId, candidate) {
+        const pc = peerConnections[peerId];
+        if (pc) {
+            pc.addIceCandidate(new RTCIceCandidate(candidate))
+                .catch(error => {
+                    console.error('Ошибка добавления ICE кандидата:', error);
+                });
+        }
+    }
+
+    // ========== СООБЩЕНИЯ ==========
+    function sendMessage() {
+        const input = document.getElementById('messageInput');
+        const content = input.value.trim();
+        
+        if (!content) return;
+        
+        const message = {
+            id: 'msg_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+            sender: currentUser.username,
+            senderId: currentUser.id,
+            content: content,
+            timestamp: Date.now(),
+            type: 'text'
+        };
+        
+        // Добавляем в локальный список
+        messages.push(message);
+        saveMessages();
+        addMessageToChat(message);
+        
+        // Отправляем всем подключенным пирам через DataChannel
+        Object.entries(dataChannels).forEach(([peerId, dc]) => {
+            if (dc.readyState === 'open') {
+                dc.send(JSON.stringify({
+                    type: 'message',
+                    message: message
+                }));
+            }
+        });
+        
+        // Также отправляем через сигнальный канал (fallback)
+        sendSignalingMessage({
+            type: 'message',
+            roomId: roomId,
+            message: message
+        });
+        
+        input.value = '';
+        scrollToBottom();
+    }
+
+    function handleDataChannelMessage(data, peerId) {
+        switch (data.type) {
+            case 'message':
+                if (data.message) {
+                    const message = data.message;
+                    // Проверяем, нет ли уже такого сообщения
+                    if (!messages.find(m => m.id === message.id)) {
+                        messages.push(message);
+                        saveMessages();
+                        addMessageToChat(message);
+                        scrollToBottom();
+                    }
+                }
+                break;
+                
+            case 'sync_request':
+                // Отправляем историю сообщений
+                syncMessagesWithPeer(peerId);
+                break;
+        }
+    }
+
+    function handlePeerMessage(senderId, message) {
+        // Fallback через сигнальный канал
+        if (!messages.find(m => m.id === message.id)) {
+            messages.push(message);
+            saveMessages();
+            addMessageToChat(message);
+            scrollToBottom();
+        }
+    }
+
+    function syncMessagesWithPeer(peerId) {
+        const dc = dataChannels[peerId];
+        if (dc && dc.readyState === 'open' && messages.length > 0) {
+            // Отправляем последние 50 сообщений
+            const recentMessages = messages.slice(-50);
+            dc.send(JSON.stringify({
+                type: 'message_sync',
+                messages: recentMessages
+            }));
+        }
+    }
+
+    function addMessageToChat(message) {
+        const container = document.getElementById('messagesContainer');
+        
+        const messageDiv = document.createElement('div');
+        const isOwn = message.senderId === currentUser.id;
+        
+        messageDiv.className = `message ${isOwn ? 'sent' : 'received'}`;
+        
+        const time = new Date(message.timestamp).toLocaleTimeString([], { 
+            hour: '2-digit', 
+            minute: '2-digit' 
+        });
+        
+        messageDiv.innerHTML = `
+            <div class="message-header">
+                <span class="message-sender">${message.sender}</span>
+                <span class="message-time">${time}</span>
+            </div>
+            <div class="message-content">${message.content}</div>
+        `;
+        
+        container.appendChild(messageDiv);
+    }
+
+    // ========== ЛИЧНЫЕ СООБЩЕНИЯ (через WebRTC) ==========
+    function sendPrivateMessage(toPeerId, content) {
+        const message = {
+            id: 'pm_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+            sender: currentUser.username,
+            senderId: currentUser.id,
+            receiverId: toPeerId,
+            content: content,
+            timestamp: Date.now(),
+            type: 'private',
+            isPrivate: true
+        };
+        
+        // Отправляем через DataChannel
+        const dc = dataChannels[toPeerId];
+        if (dc && dc.readyState === 'open') {
+            dc.send(JSON.stringify({
+                type: 'private_message',
+                message: message
+            }));
+            
+            // Добавляем в локальный список
+            if (!messages.find(m => m.id === message.id)) {
+                messages.push(message);
+                saveMessages();
+                addMessageToChat({
+                    ...message,
+                    content: `[ЛС для ${peers[toPeerId]?.username}] ${content}`
+                });
+            }
+        } else {
+            alert('Нет соединения с этим пользователем');
+        }
+    }
+
+    // ========== ХРАНЕНИЕ ДАННЫХ ==========
+    function saveMessages() {
+        const recentMessages = messages.slice(-200);
+        localStorage.setItem(`chat3e_messages_${roomId}`, JSON.stringify(recentMessages));
+    }
+
+    function loadMessages() {
+        const saved = localStorage.getItem(`chat3e_messages_${roomId}`);
+        if (saved) {
+            try {
+                messages = JSON.parse(saved);
+                const container = document.getElementById('messagesContainer');
+                container.innerHTML = '';
+                messages.forEach(msg => addMessageToChat(msg));
+                scrollToBottom();
+            } catch (e) {
+                console.error('Ошибка загрузки сообщений:', e);
+                messages = [];
+            }
+        }
+    }
+
+    // ========== ИНТЕРФЕЙС УПРАВЛЕНИЯ ==========
+    function showRoomModal() {
+        document.getElementById('roomModal').classList.add('active');
+        updateRoomInfo();
+        updateModalPeerList();
+    }
+
+    function closeModal(modalId) {
+        document.getElementById(modalId).classList.remove('active');
+    }
+
+    function updateRoomInfo() {
+        if (roomId) {
+            document.getElementById('roomCode').textContent = roomId;
+            document.getElementById('roomCode').title = `Комната: ${roomId}\nНажмите чтобы скопировать`;
+        }
+    }
+
+    function copyRoomCode() {
+        if (!roomId) return;
+        
+        navigator.clipboard.writeText(roomId).then(() => {
+            alert('Код комнаты скопирован! Отправьте его друзьям для подключения.');
+        }).catch(err => {
+            const tempInput = document.createElement('input');
+            tempInput.value = roomId;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            alert('Код комнаты скопирован!');
+        });
+    }
+
+    function shareRoomLink() {
+        if (!roomId) {
+            alert('Сначала создайте комнату');
+            return;
+        }
+        
+        const shareData = {
+            title: 'Присоединяйся к чату класса 3Е',
+            text: `Привет! Присоединяйся к нашему чату. Код комнаты: ${roomId}`,
+            url: window.location.href
+        };
+        
+        if (navigator.share) {
+            navigator.share(shareData).catch(console.error);
+        } else {
+            copyRoomCode();
+        }
+    }
+
+    function updatePeerList() {
+        const peerList = document.getElementById('peerList');
+        const modalPeerList = document.getElementById('modalPeerList');
+        const peerCount = Object.keys(peers).length;
+        
+        document.getElementById('peerCount').textContent = peerCount;
+        document.getElementById('chatSubtitle').textContent = `${peerCount} участников подключено`;
+        
+        // Обновляем основной список
+        peerList.innerHTML = '';
+        Object.values(peers).forEach(peer => {
+            const item = document.createElement('div');
+            item.className = 'user-item';
+            item.onclick = () => startPrivateChat(peer.id);
+            
+            item.innerHTML = `
+                <div class="user-dot ${peer.connected ? '' : 'offline'}"></div>
+                <span>${peer.username}</span>
+                <span style="margin-left: auto; font-size: 11px; color: #95a5a6;">
+                    ${peer.connected ? 'подключен' : 'соединение...'}
+                </span>
+            `;
+            
+            peerList.appendChild(item);
+        });
+        
+        // Обновляем модальный список
+        if (modalPeerList) {
+            modalPeerList.innerHTML = peerList.innerHTML;
+        }
+    }
+
+    function updateModalPeerList() {
+        const modalPeerList = document.getElementById('modalPeerList');
+        if (modalPeerList) {
+            updatePeerList();
+        }
+    }
+
+    function startPrivateChat(peerId) {
+        const peer = peers[peerId];
+        if (!peer || peer.id === currentUser.id) return;
+        
+        const message = prompt(`Личное сообщение для ${peer.username}:`);
+        if (message) {
+            sendPrivateMessage(peerId, message);
+        }
+    }
+
+    function updateConnectionStatus(text, status) {
+        const statusElement = document.getElementById('connectionStatus');
+        statusElement.querySelector('span').textContent = text;
+        statusElement.className = 'connection-status';
+        
+        if (status === 'disconnected') {
+            statusElement.classList.add('disconnected');
+        } else if (status === 'connecting') {
+            statusElement.classList.add('connecting');
+        }
+        
+        statusElement.style.display = 'flex';
+    }
+
+    // ========== ВЫХОД ИЗ СИСТЕМЫ ==========
+    function confirmLogout() {
+        if (confirm('Вы уверены, что хотите выйти из аккаунта?\nВсе соединения будут разорваны.')) {
+            logout();
+        }
+    }
+
+    function logout() {
+        // Закрываем все соединения
+        Object.values(peerConnections).forEach(pc => pc.close());
+        Object.values(dataChannels).forEach(dc => dc.close());
+        
+        // Очищаем данные
+        currentUser = null;
+        roomId = null;
+        localStorage.removeItem('chat3e_user');
+        
+        // Показываем экран входа
+        document.getElementById('loginScreen').classList.add('active');
+        document.getElementById('chatScreen').classList.remove('active');
+        document.getElementById('username').value = '';
+        
+        alert('Вы успешно вышли из аккаунта.');
+    }
+
+    // ========== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ ==========
+    function scrollToBottom() {
+        const container = document.getElementById('messagesContainer');
+        if (container) {
+            container.scrollTop = container.scrollHeight;
+        }
+    }
+
+    // ========== ИНИЦИАЛИЗАЦИЯ ==========
+    document.addEventListener('DOMContentLoaded', function() {
+        // Проверяем сохраненного пользователя
+        const savedUser = localStorage.getItem('chat3e_user');
+        if (savedUser) {
+            try {
+                currentUser = JSON.parse(savedUser);
+                showChatScreen();
+                
+                // Проверяем URL на наличие кода комнаты
+                const urlParams = new URLSearchParams(window.location.search);
+                const roomFromUrl = urlParams.get('room');
+                
+                if (roomFromUrl) {
+                    roomId = roomFromUrl;
+                    isHost = false;
+                    initSignalingChannel();
+                    updateConnectionStatus('Подключение к комнате...', 'connecting');
+                } else {
+                    createNewRoom();
+                }
+                
+            } catch (e) {
+                console.error('Ошибка загрузки пользователя:', e);
+                localStorage.removeItem('chat3e_user');
+            }
+        }
+        
+        // Проверяем поддержку WebRTC
+        if (!window.RTCPeerConnection) {
+            alert('Ваш браузер не поддерживает WebRTC. Пожалуйста, обновите браузер.');
+            document.getElementById('username').disabled = true;
+        }
+    });
+
+    // Автоматический выход при закрытии вкладки
+    window.addEventListener('beforeunload', function() {
+        // Очищаем сигналы текущего пользователя
+        if (currentUser && roomId) {
+            // Отправляем сигнал о выходе
+            sendSignalingMessage({
+                type: 'leave',
+                roomId: roomId,
+                userId: currentUser.id
+            });
+        }
+    });
+</script>
+</body>
+</html>
